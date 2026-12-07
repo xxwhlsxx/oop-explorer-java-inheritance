@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -60,6 +61,40 @@ ul{padding-left:1.2em}
 @media(max-width:860px){.app{grid-template-columns:1fr}aside{position:static;height:auto}nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}nav button{margin:0}.two{grid-template-columns:1fr}}
 @media(max-width:480px){nav{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Predict First checkpoints */
+.predict-card{border:1px solid #b8d8d4;background:#f8fcfb}
+.predict-card h3{margin-bottom:8px}
+.predict-question{font-weight:600;margin:8px 0 12px}
+.predict-options{display:grid;gap:7px}
+.predict-option{width:100%;text-align:left;white-space:normal;margin:0;padding:10px 12px}
+.predict-option.picked{background:#e8f4f3;border-color:#0b6e69;color:#14263a;font-weight:600}
+.predict-feedback{margin-top:12px;padding:12px 14px;border-radius:8px;background:#e8f4f3;border-left:4px solid #0b6e69}
+.predict-feedback strong{display:block;margin-bottom:4px}
+.predict-actions{margin-top:10px}
+.predict-hint{font-size:.9rem;color:var(--mute);margin:4px 0 10px}
+
+/* Predict First answer feedback */
+.predict-option.incorrect{
+ background:#fde8e7;
+ border:2px solid #c62828;
+ color:#8e1b16;
+ font-weight:600;
+}
+.predict-option.correct-answer{
+ background:#e6f4ea;
+ border:2px solid #23834b;
+ color:#176337;
+ font-weight:600;
+}
+.predict-feedback.feedback-wrong{
+ background:#fff0ef;
+ border-left:4px solid #c62828;
+}
+.predict-feedback.feedback-correct{
+ background:#e6f4ea;
+ border-left:4px solid #23834b;
+}
 </style>
 </head>
 <body>
@@ -67,7 +102,8 @@ ul{padding-left:1.2em}
 <aside>
 <h1>OOP Explorer</h1>
 <p>An interactive Java inheritance and polymorphism learning simulator.</p>
-<div>Modules visited: <span id="cnt">0</span> of 7 (<span id="pct">0</span>%)</div><p style="margin:4px 0 0">Visiting a module does not mean you have completed or mastered it.</p>
+<div>Modules visited: <span id="cnt">0</span> of 7 (<span id="pct">0</span>%)</div>
+<p style="margin:4px 0 0">Visiting a module does not mean you have completed or mastered it.</p>
 <div class="bar"><b id="fill"></b></div>
 <nav id="nav" aria-label="Learning modules"></nav>
 </aside>
@@ -82,21 +118,23 @@ const BASE='class Vehicle {\n  private String brand;\n  protected int speed;\n  
 
 /* generic step-through component */
 function stepper(el,lines,steps,render){
-  let i=0;
-  el.innerHTML='<div class="ctl"><button class="b" data-a="back">Back</button><button class="b" data-a="next">Next step</button><button class="b" data-a="reset">Reset</button><span data-r="lab"></span></div><div class="two"><div data-r="code"></div><div><div class="note" data-r="note"></div><div data-r="state"></div></div></div>';
-  const q=n=>el.querySelector('[data-r='+n+']');
-  function draw(){const s=steps[i];q('code').innerHTML=code(lines,s.l);q('note').innerHTML='<b>Step '+(i+1)+':</b> '+s.t;q('state').innerHTML=render(s,i);q('lab').textContent=' Step '+(i+1)+' of '+steps.length;el.querySelector('[data-a=back]').disabled=i==0;el.querySelector('[data-a=next]').disabled=i==steps.length-1}
-  el.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a=='next')i=Math.min(i+1,steps.length-1);if(a=='back')i=Math.max(i-1,0);if(a=='reset')i=0;draw()};
-  draw();
+ let i=0;
+ el.innerHTML='<div class="ctl"><button class="b" data-a="back">Back</button><button class="b" data-a="next">Next step</button><button class="b" data-a="reset">Reset</button><span data-r="lab"></span></div><div class="two"><div data-r="code"></div><div><div class="note" data-r="note"></div><div data-r="state"></div></div></div>';
+ const q=n=>el.querySelector('[data-r='+n+']');
+ function draw(){const s=steps[i];q('code').innerHTML=code(lines,s.l);q('note').innerHTML='<b>Step '+(i+1)+':</b> '+s.t;q('state').innerHTML=render(s,i);q('lab').textContent=' Step '+(i+1)+' of '+steps.length;el.querySelector('[data-a=back]').disabled=i==0;el.querySelector('[data-a=next]').disabled=i==steps.length-1}
+ el.onclick=e=>{const a=e.target.dataset.a;if(!a)return;if(a=='next')i=Math.min(i+1,steps.length-1);if(a=='back')i=Math.max(i-1,0);if(a=='reset')i=0;draw()};
+ draw();
 }
-function choose(el,items,fn){ // button group
-  el.innerHTML=items.map((x,k)=>'<button class="b" data-k="'+k+'">'+esc(x[0])+'</button>').join('');
-  el.onclick=e=>{const k=e.target.dataset.k;if(k==null)return;[...el.children].forEach(c=>c.classList.toggle('on',c.dataset.k==k));fn(items[k])};
-  el.firstChild.click();
+function choose(el,items,fn){
+ el.innerHTML=items.map((x,k)=>'<button class="b" data-k="'+k+'">'+esc(x[0])+'</button>').join('');
+ el.onclick=e=>{const k=e.target.dataset.k;if(k==null)return;[...el.children].forEach(c=>c.classList.toggle('on',c.dataset.k==k));fn(items[k])};
+ el.firstChild.click();
 }
 
 const M=[];
-/* 1 */ M.push({t:'Inheritance Fundamentals',r(m){m.innerHTML=`
+
+/* MODULE 1 */
+M.push({t:'Inheritance Fundamentals',r(m){m.innerHTML=`
 <div class="card"><h2>Inheritance Fundamentals</h2>
 <p>Inheritance lets a new class (the <b>child</b> or subclass) reuse and extend an existing class (the <b>parent</b> or superclass). It models an <b>is-a</b> relationship: a <code>Car</code> is a <code>Vehicle</code>. In Java, the keyword <code>extends</code> creates the relationship. Common behaviour lives in the parent, so it is written once.</p>
 ${code(['class Vehicle { ... }','class Car extends Vehicle { ... }','class Motorcycle extends Vehicle { ... }'])}</div>
@@ -106,7 +144,8 @@ choose($('#c'),[['Car'],['Motorcycle'],['Vehicle']],x=>{const n=x[0];
 $('#u').innerHTML=box('Vehicle',['- brand: String','# speed: int'],['+ Vehicle(String brand)','+ getBrand(): String','+ move(): void'],n=='Vehicle'?'sel':'')+'<div class="arrow">▲ extends (child → parent)</div><div class="kids">'+box('Car',['- doors: int'],['+ Car()','+ move(): void','+ openTrunk(): void'],n=='Car'?'sel':'')+box('Motorcycle',[],['+ Motorcycle()','+ move(): void','+ wheelie(): void'],n=='Motorcycle'?'sel':'')+'</div>';
 $('#e').innerHTML=n=='Vehicle'?'<code>Vehicle</code> is the parent (superclass). It holds what every vehicle shares. Every class without an <code>extends</code> clause implicitly extends <code>Object</code>.':'<code>'+n+' extends Vehicle</code> reads as "'+n+' is a Vehicle". '+n+' gets the accessible members of Vehicle and may add its own.'})}});
 
-/* 2 */ M.push({t:'Inherited Attributes and Methods',r(m){m.innerHTML=`
+/* MODULE 2 */
+M.push({t:'Inherited Attributes and Methods',r(m){m.innerHTML=`
 <div class="card"><h2>Inherited Attributes and Methods</h2>
 <p>A subclass inherits the <b>accessible</b> fields and methods of its superclass, so it can use them as if they were its own. Members the subclass declares itself are <b>declared members</b>. A subclass may also <b>override</b> an inherited instance method; that method is then overridden, not simply inherited. <b>Constructors are not inherited</b>: each class has its own, and a subclass constructor calls a superclass constructor with <code>super(...)</code>.</p>
 ${code(BASE.slice(0,6).concat(['}']))}</div>
@@ -117,7 +156,8 @@ const rows=[['speed','protected field','Inherited (accessible)','in'],['getBrand
 $('#t').innerHTML='<table><tr><th>Member</th><th>Kind</th><th>Status in '+x[0]+'</th></tr>'+rows.map(r=>'<tr><td><code>'+r[0]+'</code></td><td>'+r[1]+'</td><td><span class="tag '+r[3]+'">'+r[2]+'</span></td></tr>').join('')+'</table>';
 $('#e').innerHTML='A <code>'+x[0]+'</code> object can call <code>getBrand()</code> without redefining it, but <code>move()</code> runs the version the subclass overrides. Members of the other child class are not shared: a '+x[0]+' has no '+(car?'wheelie()':'openTrunk()')+'.'})}});
 
-/* 3 */ M.push({t:'Access Modifiers',r(m){m.innerHTML=`
+/* MODULE 3 */
+M.push({t:'Access Modifiers',r(m){m.innerHTML=`
 <div class="card"><h2>Access Modifiers</h2>
 <p><code>public</code>: accessible from any class. <code>protected</code>: accessible in the same package, and in subclasses (with the rule below). <code>private</code>: accessible only inside the declaring class, so a subclass <b>cannot</b> access a superclass private member directly; it must use a public or protected method such as <code>getBrand()</code>.</p>
 <p><b>The protected rule.</b> A subclass in <i>another package</i> may use an inherited protected member through itself (<code>this.speed</code> or just <code>speed</code>) or through a reference of its own type (<code>Car</code>). It may <b>not</b> use it through an arbitrary superclass reference such as <code>Vehicle v; v.speed</code>.</p></div>
@@ -156,7 +196,8 @@ $('#c').innerHTML=code(X[k]);
 $('#e').innerHTML='<div class="'+(r[0]?'good':'warn')+'"><b>'+(r[0]?'Compiles. ':'Compile-time error. ')+'</b>'+r[1]+'</div>'}
 $('#mod').onchange=$('#ctx').onchange=go;go()}});
 
-/* 4 */ M.push({t:'Constructors in Inheritance',r(m){m.innerHTML=`
+/* MODULE 4 */
+M.push({t:'Constructors in Inheritance',r(m){m.innerHTML=`
 <div class="card"><h2>Constructors in Inheritance</h2>
 <ul><li>Constructors are <b>not inherited</b> and are not ordinary methods. Each class declares its own.</li>
 <li>Creating a child object runs a superclass constructor <b>before the rest of the subclass constructor body</b> (<b>constructor chaining</b>), so the inherited part is initialised first.</li>
@@ -179,7 +220,8 @@ v?{l:[3],o:'Vehicle(String) body runs',t:'<code>Vehicle(String)</code> runs to c
 {l:[12],o:'object complete',t:'Construction is complete. <code>c</code> refers to the finished Car object.',s:'brand = '+(v?'"Toyota"':'"Unknown"')+', doors = 4'}];
 stepper($('#s'),l,st,(s,i)=>'<div class="state"><b>Order so far:</b> '+st.slice(0,i+1).map(y=>y.o).join(' → ')+'<br><b>Object state:</b> <code>'+s.s+'</code></div>'+(s.err?'<div class="warn">'+s.err+'</div>':''))})}});
 
-/* 5 */ M.push({t:'Method Overriding',r(m){m.innerHTML=`
+/* MODULE 5 */
+M.push({t:'Method Overriding',r(m){m.innerHTML=`
 <div class="card"><h2>Method Overriding</h2>
 <p>A subclass <b>overrides</b> an inherited instance method by declaring a method with the <b>same name and parameter list</b>. Rules:</p>
 <ul><li><b>Return type:</b> identical for <code>void</code> and primitives; for reference types it may be a subtype (a covariant return).</li>
@@ -203,7 +245,8 @@ const O=['Overriding','Overloading','Hiding','Compile error'];
 $('#k').innerHTML=Q.map((q,i)=>'<div class="q"><small>'+q[0]+'</small><br><code>'+esc(q[1])+'</code><br>'+O.map(o=>'<button class="b" data-i="'+i+'" data-o="'+o+'">'+o+'</button>').join('')+'<div id="f'+i+'"></div></div>').join('');
 $('#k').onclick=e=>{const d=e.target.dataset;if(!d.o)return;const q=Q[d.i];$('#f'+d.i).innerHTML='<div class="'+(d.o==q[2]?'good':'warn')+'"><b>'+(d.o==q[2]?'Correct: ':'Not quite. The answer is ')+q[2]+'.</b> '+q[3]+'</div>'}}});
 
-/* 6 */ M.push({t:'Polymorphism and Dynamic Method Dispatch',r(m){m.innerHTML=`
+/* MODULE 6 */
+M.push({t:'Polymorphism and Dynamic Method Dispatch',r(m){m.innerHTML=`
 <div class="card"><h2>Polymorphism and Dynamic Method Dispatch</h2>
 <p>A parent-class reference can refer to a child object: <code>Vehicle myVehicle = new Car();</code>. The <b>reference type</b> (Vehicle) decides which members the compiler allows. The <b>actual object type</b> (Car) decides which overridden instance method runs at runtime. This is <b>dynamic method dispatch</b>.</p>
 <p class="note">This is a labelled step-by-step <b>simulation</b>. It illustrates how Java executes the code; JavaScript is not running the Java. The compiler checks members against the <b>reference type</b>. Overridden instance methods are chosen at runtime from the <b>actual object type</b>. (Fields and static methods do not work this way.)</p></div>
@@ -220,7 +263,8 @@ const S=[{l:[0],t:'The reference variable <code>myVehicle</code> is declared wit
 stepper($('#s'),L,S,(s)=>{$('#u').innerHTML=box('Vehicle',['move()'],[],'')+'<div class="arrow">▲ extends</div><div class="kids">'+box('Car',['move() override'],[],s.run=='Car'?'sel':'')+box('Motorcycle',['move() override'],[],s.run=='Motorcycle'?'sel':'')+'</div>';
 return '<div class="state"><div class="refs"><div class="box"><div class="h">Reference</div><div class="r">myVehicle</div><div class="r">type: Vehicle</div></div><span>'+(s.o?'→':'(no object yet)')+'</span>'+(s.o?'<div class="box sel"><div class="h">Object on heap</div><div class="r">actual type: '+s.o+'</div></div>':'')+'</div></div><div class="out">'+(s.err?'error: cannot find symbol openTrunk() in Vehicle\n':'')+s.out.join('\n')+'</div>'})}});
 
-/* 7 */ M.push({t:'Integrated Challenge',r(m){m.innerHTML=`
+/* MODULE 7 */
+M.push({t:'Integrated Challenge',r(m){m.innerHTML=`
 <div class="card"><h2>Integrated Challenge</h2><p>Study the program, step through its simulated execution (an illustration, not real Java execution), then answer the questions. Expected output: <code>Vehicle(String)</code>, <code>Motorcycle()</code>, <code>Motorcycle rides</code>.</p>
 <div id="s"></div></div>
 <div class="card"><h3>Questions</h3><div id="q"></div><div class="note" id="sc" aria-live="polite">Score: 0 of 6 correct (6 unanswered).</div></div>`;
@@ -235,20 +279,198 @@ const Qs=[['Which class is the superclass in this program?',['Motorcycle','Vehic
 ['What does <code>v.move()</code> print?',['Vehicle moves','Motorcycle rides','Nothing; compile error','Both lines'],1,'Dynamic method dispatch uses the actual object type (Motorcycle) at runtime, not the reference type.']];
 const sel={};
 $('#q').innerHTML=Qs.map((q,i)=>'<div class="q"><b>'+(i+1)+'.</b> '+q[0]+q[1].map((o,k)=>'<button class="b opt" data-i="'+i+'" data-k="'+k+'">'+o+'</button>').join('')+'<div id="r'+i+'"></div></div>').join('');
-$('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=+b.dataset.k,q=Qs[i];sel[i]=k;
+$('#q').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,k=+b.dataset.k,q=Qs[i];if(!Number.isInteger(i)||!Number.isInteger(k))return;sel[i]=k;
 [...b.parentNode.querySelectorAll('button')].forEach(x=>x.classList.toggle('on',x===b));
 $('#r'+i).innerHTML='<div class="'+(k==q[2]?'good':'warn')+'"><b>'+(k==q[2]?'Correct. ':'Not quite. ')+'</b>'+q[3]+'</div>';
 const n=Object.keys(sel).length,c=Qs.filter((x,j)=>sel[j]===x[2]).length;
 $('#sc').textContent='Score: '+c+' of 6 correct ('+(6-n)+' unanswered). The score reflects your current answers.'}}});
 
-/* shell */
-const seen=new Set();let cur=0;
-function show(i){cur=i;seen.add(i);const main=$('#main');main.innerHTML='<p class="lead">'+(i==0?'Welcome to OOP Explorer. You will learn Java inheritance and polymorphism step by step using one running example: a <code>Vehicle</code> parent class with <code>Car</code> and <code>Motorcycle</code> children. Work through the seven modules in order. Each has an explanation, code, and an activity to try.':'Module '+(i+1)+' of 7. Example: Vehicle, Car, Motorcycle.')+'</p><div id="mod"></div><div class="ctl"><button class="b" id="pv">Previous module</button><button class="b" id="nx">Next module</button></div>';
-M[i].r($('#mod'));$('#pv').disabled=i==0;$('#nx').disabled=i==6;$('#pv').onclick=()=>show(i-1);$('#nx').onclick=()=>show(i+1);
-nav();window.scrollTo(0,0)}
-function nav(){$('#nav').innerHTML=M.map((m,i)=>'<button class="'+(i==cur?'on':'')+'" data-i="'+i+'"'+(i==cur?' aria-current="page"':'')+'>'+(i+1)+'. '+m.t+(seen.has(i)?'<span class="d">✓</span>':'')+'</button>').join('');
-const p=Math.round(seen.size/7*100);$('#pct').textContent=p;$('#cnt').textContent=seen.size;$('#fill').style.width=p+'%'}
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+/* Predict First checkpoints */
+const PREDICTIONS = [
+ {title:'Predict first: inheritance',question:'Given `class Car extends Vehicle`, which statement is correct?',options:[
+  'Car can use accessible inherited methods such as getBrand().',
+  'Car automatically inherits the Vehicle constructor.',
+  'Car can directly access Vehicle’s private brand field.',
+  'Vehicle becomes a subclass of Car.'
+ ],correct:0,explanation:'Car is a subclass of Vehicle, so it inherits accessible members such as getBrand(). Constructors are not inherited, and private brand cannot be accessed directly by Car.'},
+ {title:'Predict first: inherited members',question:'Which Vehicle member exists in a Car object but cannot be accessed directly by name from Car?',options:[
+  'The public getBrand() method',
+  'The protected speed field',
+  'The private brand field',
+  'The public move() method'
+ ],correct:2,explanation:'The private brand field belongs to the Vehicle part of the object, but Car cannot refer to it directly. Car can call the public getBrand() method instead.'},
+ {title:'Predict first: protected access',question:'Car is a subclass in a different package from Vehicle. Which access below causes a compile-time error?',options:[
+  '`this.speed = 10;` inside Car',
+  '`Car other = new Car(); other.speed = 20;` inside Car',
+  '`Vehicle v = new Vehicle(...); v.speed = 30;` inside Car',
+  'Both `this.speed` and `other.speed` are illegal'
+ ],correct:2,explanation:'Across packages, a subclass can access an inherited protected member through itself or a reference of its own subclass type. It cannot access that member through an arbitrary Vehicle reference.'},
+ {title:'Predict first: constructor chaining',question:'When `new Car()` runs and Car() has no explicit constructor call, which constructor body runs first?',options:[
+  'Car() runs completely before Vehicle().',
+  'Vehicle() runs first, then the rest of Car().',
+  'Both constructors run at the same time.',
+  'Only Car() runs because constructors are inherited.'
+ ],correct:1,explanation:'Java inserts `super()` as the first constructor action when no `this(...)` or `super(...)` is written. The superclass constructor completes before the rest of the subclass constructor body.'},
+ {title:'Predict first: method overriding',question:'For `Vehicle v = new Car(); v.move();`, assuming Car overrides move(), which output is produced?',options:[
+  '`Vehicle moves` because the reference type is Vehicle.',
+  '`Car drives on four wheels` because the actual object is a Car.',
+  'Both messages are always printed.',
+  'The call does not compile because v is declared as Vehicle.'
+ ],correct:1,explanation:'The reference type determines whether the call is allowed, and Vehicle declares move(). At runtime, Java dispatches the call to Car’s overridden move() because the actual object is a Car.'},
+ {title:'Predict first: dynamic dispatch',question:'After `myVehicle = new Motorcycle();`, what does `myVehicle.move()` execute?',options:[
+  'Vehicle.move(), because myVehicle is declared as Vehicle.',
+  'Car.move(), because Car is another Vehicle subclass.',
+  'Motorcycle.move(), because the actual object is a Motorcycle.',
+  'No method runs because the reference type cannot change.'
+ ],correct:2,explanation:'The reference variable remains of type Vehicle, but it now refers to a Motorcycle object. Dynamic method dispatch selects Motorcycle’s overridden instance method at runtime.'},
+ {title:'Predict first: integrated challenge',question:'For the program `Vehicle v = new Motorcycle(); v.move();`, what is the printed order in the existing challenge?',options:[
+  '`Motorcycle()` → `Vehicle(String)` → `Vehicle moves`',
+  '`Vehicle(String)` → `Motorcycle()` → `Motorcycle rides`',
+  '`Vehicle(String)` → `Motorcycle rides` → `Motorcycle()`',
+  '`Motorcycle()` → `Motorcycle rides` → `Vehicle(String)`'
+ ],correct:1,explanation:'Motorcycle() calls `super("Yamaha")`, so Vehicle(String) prints first. The rest of Motorcycle() runs next, and v.move() dispatches to Motorcycle.move() because the actual object is a Motorcycle.'}
+];
+
+function formatPredictionText(value){
+ return value.replace(/`([^`]+)`/g,'<code>$1</code>');
+}
+
+function attachPrediction(moduleIndex){
+ const data=PREDICTIONS[moduleIndex];
+ if(!data)return;
+
+ const host=document.createElement('section');
+ host.className='card predict-card';
+ host.id='predict-'+(moduleIndex+1);
+
+ const moduleHost=$('#mod');
+ const first=moduleHost.firstElementChild;
+ moduleHost.insertBefore(host,first);
+
+ let answered=false;
+ const gateNext=[3,5,6].includes(moduleIndex)
+  ?moduleHost.querySelector('#s button[data-a="next"]')
+  :null;
+
+ if(gateNext)gateNext.disabled=true;
+
+ function draw(){
+  host.innerHTML=
+   '<h3>'+data.title+'</h3>'+
+   '<p class="predict-hint">Pause and think before continuing. Choose the answer you predict; you can retry without losing points.</p>'+
+   '<p class="predict-question">'+formatPredictionText(data.question)+'</p>'+
+   '<div class="predict-options" role="group" aria-label="Prediction choices">'+
+   data.options.map((option,k)=>
+    '<button type="button" class="b predict-option" data-choice="'+k+'">'+
+    String.fromCharCode(65+k)+'. '+formatPredictionText(option)+
+    '</button>'
+   ).join('')+
+   '</div><div class="predict-result" aria-live="polite"></div>';
+
+  host.querySelector('.predict-options').onclick=e=>{
+   const button=e.target.closest('button[data-choice]');
+   if(!button||answered)return;
+
+   answered=true;
+   const chosen=Number(button.dataset.choice);
+   const isCorrect=chosen===data.correct;
+
+   /* Disable choices and highlight the selected and correct answers. */
+   host.querySelectorAll('.predict-option').forEach((b,k)=>{
+    b.disabled=true;
+
+    if(k===chosen){
+     b.classList.add(isCorrect?'correct-answer':'incorrect');
+    }
+
+    if(k===data.correct){
+     b.classList.add('correct-answer');
+    }
+   });
+
+   const result=host.querySelector('.predict-result');
+
+   result.innerHTML=
+    '<div class="predict-feedback '+(isCorrect?'feedback-correct':'feedback-wrong')+'">'+
+    '<strong>'+(isCorrect
+      ?'Your prediction is correct!'
+      :'Your prediction is incorrect — good try!')+'</strong>'+
+    '<p><b>Your prediction:</b> '+
+    String.fromCharCode(65+chosen)+'. '+
+    formatPredictionText(data.options[chosen])+'</p>'+
+    '<p><b>Correct answer:</b> '+
+    String.fromCharCode(65+data.correct)+'. '+
+    formatPredictionText(data.options[data.correct])+'</p>'+
+    '<p>'+formatPredictionText(data.explanation)+'</p>'+
+    '</div>'+
+    '<div class="predict-actions">'+
+    '<button type="button" class="b" data-retry>Try this prediction again</button>'+
+    '</div>';
+
+   result.querySelector('[data-retry]').onclick=()=>{
+    answered=false;
+    if(gateNext)gateNext.disabled=true;
+    draw();
+   };
+
+   if(gateNext)gateNext.disabled=false;
+  };
+ }
+
+ draw();
+}
+
+/* Application shell */
+const seen=new Set();
+let cur=0;
+
+function show(i){
+ cur=i;
+ seen.add(i);
+
+ const main=$('#main');
+
+ main.innerHTML=
+  '<p class="lead">'+
+  (i==0
+   ?'Welcome to OOP Explorer. You will learn Java inheritance and polymorphism step by step using one running example: a <code>Vehicle</code> parent class with <code>Car</code> and <code>Motorcycle</code> children. Work through the seven modules in order. Each has an explanation, code, and an activity to try.'
+   :'Module '+(i+1)+' of 7. Example: Vehicle, Car, Motorcycle.')+
+  '</p><div id="mod"></div>'+
+  '<div class="ctl"><button class="b" id="pv">Previous module</button><button class="b" id="nx">Next module</button></div>';
+
+ M[i].r($('#mod'));
+ attachPrediction(i);
+
+ $('#pv').disabled=i==0;
+ $('#nx').disabled=i==6;
+
+ $('#pv').onclick=()=>show(i-1);
+ $('#nx').onclick=()=>show(i+1);
+
+ nav();
+ window.scrollTo(0,0);
+}
+
+function nav(){
+ $('#nav').innerHTML=M.map((m,i)=>
+  '<button class="'+(i==cur?'on':'')+'" data-i="'+i+'"'+
+  (i==cur?' aria-current="page"':'')+'>'+
+  (i+1)+'. '+m.t+
+  (seen.has(i)?'<span class="d">✓</span>':'')+
+  '</button>'
+ ).join('');
+
+ const p=Math.round(seen.size/7*100);
+ $('#pct').textContent=p;
+ $('#cnt').textContent=seen.size;
+ $('#fill').style.width=p+'%';
+}
+
+$('#nav').onclick=e=>{
+ const b=e.target.closest('button');
+ if(b)show(+b.dataset.i);
+};
+
 show(0);
 </script>
 </body>
